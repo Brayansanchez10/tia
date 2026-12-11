@@ -1,5 +1,6 @@
 import { Document, Image, Page, StyleSheet, Text, View } from '@react-pdf/renderer'
 import type { CotizacionData } from '@/types/cotizacion'
+import { footerNotesForDocumentTitle } from '@/lib/cotizacion/defaults'
 import { amountInWordsEs, formatCOP, splitLines } from '@/lib/cotizacion/format'
 import { resolveAssetUrl } from '@/lib/cotizacion/resolveAssetUrl'
 
@@ -266,8 +267,12 @@ type Props = {
 
 export function CotizacionPdfDocument({ data }: Props) {
   const b = data.branding
+  const documentTitle = b.documentTitle.trim() || 'COTIZACIÓN'
+  const longTitle = documentTitle.length > 14
   const inWords = amountInWordsEs(data.totalAmount)
-  const footerLines = splitLines(data.footerNotes)
+  const footerLines = splitLines(
+    footerNotesForDocumentTitle(data.footerNotes, documentTitle),
+  )
   const logoSrc = b.logoUrl.trim() ? resolveAssetUrl(b.logoUrl) : ''
   const referenceImages = data.referenceImages.filter((img) => img.url.trim())
   const referenceTitle =
@@ -275,7 +280,7 @@ export function CotizacionPdfDocument({ data }: Props) {
 
   return (
     <Document
-      title={`${b.documentTitle} — ${data.clientName}`}
+      title={`${documentTitle} — ${data.clientName}`}
       author={data.issuerName}
       language="es-CO"
     >
@@ -321,7 +326,15 @@ export function CotizacionPdfDocument({ data }: Props) {
         </View>
 
         <View style={styles.centerBlock}>
-          <Text style={[styles.docTitle, { color: b.textColor }]}>{b.documentTitle}</Text>
+          <Text
+            style={[
+              styles.docTitle,
+              longTitle ? { fontSize: 15, letterSpacing: 1.2 } : null,
+              { color: b.textColor, textAlign: 'center' },
+            ]}
+          >
+            {documentTitle}
+          </Text>
           <View style={[styles.accentLine, { backgroundColor: b.accentColor }]} />
         </View>
 

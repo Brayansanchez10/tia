@@ -11,7 +11,13 @@ import { usePostgresSavedLibrary } from '@/lib/admin/usePostgresSavedLibrary'
 import { CotizacionPdfDocument } from '@/components/admin/CotizacionPdfDocument'
 import { CotizacionReferenceImagesField } from '@/components/admin/CotizacionReferenceImagesField'
 import { COMPANY_LOGO_SRC } from '@/lib/branding'
-import { createDefaultCotizacion, defaultBranding } from '@/lib/cotizacion/defaults'
+import {
+  createDefaultCotizacion,
+  defaultBranding,
+  DOCUMENT_TITLE_COTIZACION,
+  DOCUMENT_TITLE_CUENTA,
+  footerNotesForDocumentTitle,
+} from '@/lib/cotizacion/defaults'
 import { downloadCotizacionPdf } from '@/lib/cotizacion/downloadCotizacionPdf'
 import { formatCOP } from '@/lib/cotizacion/format'
 import type { CotizacionBranding, CotizacionData } from '@/types/cotizacion'
@@ -40,12 +46,21 @@ export function AdminDashboardPage() {
     setData((d) => ({ ...d, branding: { ...d.branding, ...patch } }))
   }, [])
 
+  const applyDocumentTitle = useCallback((title: string) => {
+    setData((d) => ({
+      ...d,
+      footerNotes: footerNotesForDocumentTitle(d.footerNotes, title),
+      branding: { ...d.branding, documentTitle: title },
+    }))
+  }, [])
+
   const downloadPdf = useCallback(async () => {
     setExporting(true)
     try {
-      const safe =
-        data.clientName.replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-') || 'cotizacion'
-      await downloadCotizacionPdf(data, `COTIZACION-${safe}.pdf`)
+      const client =
+        fileSlug(data.clientName, 'cliente')
+      const kind = fileSlug(data.branding.documentTitle, 'documento')
+      await downloadCotizacionPdf(data, `${kind}-${client}.pdf`)
     } finally {
       setExporting(false)
     }
@@ -73,7 +88,9 @@ export function AdminDashboardPage() {
   const loadSaved = useCallback((id: string) => {
     const entry = savedList.find((e) => e.id === id)
     if (!entry) return
-    setData(cloneCotizacionData(entry.data))
+    const next = cloneCotizacionData(entry.data)
+    next.footerNotes = footerNotesForDocumentTitle(next.footerNotes, next.branding.documentTitle)
+    setData(next)
     setEditingSavedId(id)
     setSaveNameDraft(entry.label)
   }, [savedList])
@@ -95,6 +112,7 @@ export function AdminDashboardPage() {
     label: e.label,
     updatedAt: e.updatedAt,
     summary: [
+      e.data.branding.documentTitle,
       formatCOP(e.data.totalAmount),
       e.data.conceptSummary || e.data.city,
       e.data.referenceImages.length > 0 ? `${e.data.referenceImages.length} ref.` : '',
@@ -130,7 +148,8 @@ export function AdminDashboardPage() {
           <button
             type="button"
             onClick={() => {
-              patchBranding(defaultBranding())
+              const title = data.branding.documentTitle
+              patchBranding({ ...defaultBranding(), documentTitle: title })
             }}
             className="min-h-11 w-full rounded-sm border border-luxury-gold/25 px-4 py-2.5 text-sm text-luxury-muted transition-colors hover:border-luxury-gold hover:text-paper sm:w-auto sm:py-2"
           >
@@ -170,6 +189,34 @@ export function AdminDashboardPage() {
       <div className="mt-6 grid min-w-0 items-start gap-6 sm:mt-8 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-10">
         <div className="min-w-0 space-y-5 text-sm sm:space-y-6">
           <FieldGroup title="Encabezado">
+            <div>
+              <p className="text-luxury-muted">¿Cómo debe llamarse este documento en el PDF?</p>
+              <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() => applyDocumentTitle(DOCUMENT_TITLE_COTIZACION)}
+                  className={titleChoiceClass(data.branding.documentTitle, DOCUMENT_TITLE_COTIZACION)}
+                >
+                  Cotización
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyDocumentTitle(DOCUMENT_TITLE_CUENTA)}
+                  className={titleChoiceClass(data.branding.documentTitle, DOCUMENT_TITLE_CUENTA)}
+                >
+                  Cuenta de cobro
+                </button>
+              </div>
+              <label className="mt-3 block text-luxury-muted">
+                Nombre que sale grande en el PDF
+                <input
+                  className="mt-1 w-full rounded-sm border border-luxury-gold/25 bg-luxury-panel px-3 py-2 text-base text-paper outline-none focus:border-luxury-gold sm:text-sm"
+                  value={data.branding.documentTitle}
+                  onChange={(e) => applyDocumentTitle(e.target.value)}
+                  placeholder="COTIZACIÓN"
+                />
+              </label>
+            </div>
             <label className="block text-luxury-muted">
               Ciudad (ej. Medellín)
               <input
@@ -207,7 +254,7 @@ export function AdminDashboardPage() {
               />
             </label>
             <label className="block text-luxury-muted">
-              Cliente (nombre en la cotización) (ej. &quot;Inversiones del Valle S.A.S.&quot;)
+              Cliente (nombre en el documento) (ej. &quot;Inversiones del Valle S.A.S.&quot;)
               <input
                 className="mt-1 w-full rounded-sm border border-luxury-gold/25 bg-luxury-panel px-3 py-2 text-paper outline-none focus:border-luxury-gold"
                 value={data.clientName}
@@ -226,14 +273,6 @@ export function AdminDashboardPage() {
                 onChange={(e) => patchBranding({ logoUrl: e.target.value })}
                 placeholder={COMPANY_LOGO_SRC}
                 disabled
-              />
-            </label>
-            <label className="block text-luxury-muted">
-              Título del documento
-              <input
-                className="mt-1 w-full rounded-sm border border-luxury-gold/25 bg-luxury-panel px-3 py-2 text-paper outline-none focus:border-luxury-gold"
-                value={data.branding.documentTitle}
-                onChange={(e) => patchBranding({ documentTitle: e.target.value })}
               />
             </label>
             <label className="block text-luxury-muted">
@@ -509,6 +548,23 @@ export function AdminDashboardPage() {
       </div>
     </div>
   )
+}
+
+function fileSlug(value: string, fallback: string): string {
+  const slug = value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^\w\s-]/g, '')
+    .trim()
+    .replace(/\s+/g, '-')
+  return slug || fallback
+}
+
+function titleChoiceClass(current: string, option: string): string {
+  const selected = current.trim().toLocaleLowerCase('es') === option.toLocaleLowerCase('es')
+  return selected
+    ? 'min-h-11 rounded-sm border border-luxury-gold bg-luxury-gold/20 px-4 py-2.5 text-sm font-medium text-luxury-gold'
+    : 'min-h-11 rounded-sm border border-luxury-gold/30 px-4 py-2.5 text-sm text-paper transition-colors hover:border-luxury-gold'
 }
 
 function FieldGroup({ title, children }: { title: string; children: ReactNode }) {

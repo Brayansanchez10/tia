@@ -1,6 +1,24 @@
 import { COMPANY_LOGO_SRC } from '@/lib/branding'
 import type { CotizacionBranding, CotizacionData } from '@/types/cotizacion'
 
+export const DOCUMENT_TITLE_COTIZACION = 'COTIZACIÓN'
+export const DOCUMENT_TITLE_CUENTA = 'CUENTA DE COBRO'
+
+const FOOTER_COTIZADO = 'El valor cotizado corresponde'
+const FOOTER_CUENTA = 'El valor de esta cuenta corresponde'
+
+/** Si las notas siguen siendo la plantilla, alinea “cotizado” con el nombre del documento. */
+export function footerNotesForDocumentTitle(notes: string, title: string): string {
+  const normalized = title.trim().toLocaleLowerCase('es')
+  if (normalized.includes('cuenta de cobro')) {
+    return notes.replaceAll(FOOTER_COTIZADO, FOOTER_CUENTA)
+  }
+  if (normalized === 'cotización' || normalized === 'cotizacion') {
+    return notes.replaceAll(FOOTER_CUENTA, FOOTER_COTIZADO)
+  }
+  return notes
+}
+
 export const defaultBranding = (): CotizacionBranding => ({
   logoUrl: COMPANY_LOGO_SRC,
   accentColor: '#c5a059',
@@ -10,7 +28,7 @@ export const defaultBranding = (): CotizacionBranding => ({
   mutedColor: '#5a5650',
   panelBgColor: '#f5f1e8',
   tagline: 'Calidad y compromiso — dejando huella',
-  documentTitle: 'COTIZACIÓN',
+  documentTitle: DOCUMENT_TITLE_COTIZACION,
 })
 
 /**
