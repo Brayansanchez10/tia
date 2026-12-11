@@ -326,13 +326,13 @@ export function CotizacionPdfDocument({ data }: Props) {
         </View>
 
         <View style={styles.centerBlock}>
-          <Text
-            style={[
-              styles.docTitle,
-              longTitle ? { fontSize: 15, letterSpacing: 1.2 } : null,
-              { color: b.textColor, textAlign: 'center' },
-            ]}
-          >
+            <Text
+              style={[
+                styles.docTitle,
+                longTitle ? { fontSize: 15, letterSpacing: 1.2 } : { fontSize: 15, letterSpacing: 1.2 },
+                { color: b.textColor, textAlign: 'center' },
+              ]}
+            >
             {documentTitle}
           </Text>
           <View style={[styles.accentLine, { backgroundColor: b.accentColor }]} />
